@@ -1,8 +1,6 @@
-# .cpp
+# FE
 
-## FE
-
-### `runserver.cpp`
+## `runserver.cpp`
 
 ```
 // maps requests' texts to vectors of port numbers whose confirmations it's still waiting for
@@ -19,19 +17,20 @@ void userRequestDispatcher();
 // - add the request to the map, `rmTodos`
 void handleUserRequest(int connfd);
 
-// add an entry to `rmTodos`:
+// modify an entry in `rmTodos`
+// (called by the same FE process):
 // - send it to the backup FEs
 // - wait for confirmation that they've added it
 // - modify `rmTodos` using its mutex
-void addRMTodo(const string request, int RMport);
+enum RMTodoInstruction {Add, Delete};
+void localSetRMTodo(const RMTodoInstruction& inst, const string request, int RMport);
 
-// delete an entry from `rmTodos`:
-// - send it to the backup FEs
-// - wait for confirmation that they've deleted it
-// - modify `rmTodos` using its mutex
-void deleteRMTodo(const string request, int RMport);
+// modify an entry in `rmTodos`
+// (called by an external FE process --this may be a backup):
+// - listens for other FEs to tell it to modify its copy of `rmTodos`
+// - upon receiving such a request, it modifies the map
+// - replies to the request after modifying it
+void remoteSetRMTodo();
 ```
 
-## RM
-
-# Prototypes
+# RM
