@@ -1,3 +1,23 @@
+# Shared
+
+## `heartbeat.cpp`
+
+```
+// sends a heartbeat to the machine with the given port:
+// - open a socket connection for that port
+// - send a heartbeat check message
+// - wait for a reply
+// - return 1 if successful, else 0
+int heartbeatSend(int port);
+
+// replies with "alive" to a the machine with the given port
+// (this machine is waiting for such an update):
+// - use the running socket connection file
+// - write back "alive"
+// - return 1 if successful, else 0
+int heartbeatReply(int connfd);
+```
+
 # FE
 
 ## `runserver.cpp`
