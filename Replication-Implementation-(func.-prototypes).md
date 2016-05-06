@@ -1,56 +1,6 @@
-# Shared
+# Overview
 
-## `heartbeat.cpp`
+Passive replication. There's a primary RM (replica manager), through which all FEs (front-ends) communicate. The primary RM responds to user requests and propagates writes and deletes throughout the rest of the RMs in an ordered manner.
 
-```
-// sends a heartbeat to the machine with the given port:
-// - open a socket connection for that port
-// - send a heartbeat check message
-// - wait for a reply
-// - return 1 if successful, else 0
-int heartbeatSend(int port);
+Every RM knows who the primary RM is and, if there is a failure, an implementation of the bully algorithm for elections determine the best one (the classifiers that RMs use to assert superiority over one another are their main port numbers).
 
-// replies with "alive" to a the machine with the given port
-// (this machine is waiting for such an update):
-// - use the running socket connection file
-// - write back "alive"
-// - return 1 if successful, else 0
-int heartbeatReply(int connfd);
-```
-
-# FE
-
-## `runserver.cpp`
-
-```
-// maps requests' texts to vectors of port numbers whose confirmations it's still waiting for
-map<string, vector<int>> rmTodos;
-mutex rmTodosAccess; // use when modifying rmTodos
-
-// waits for and dispatches user requests
-void userRequestDispatcher();
-
-// handle a user request:
-// - send request to primary RM
-// - wait for confirmation that the primary RM has received it
-// - tell the user that the RM has received it
-// - add the request to the map, `rmTodos`
-void handleUserRequest(int connfd);
-
-// modify an entry in `rmTodos`
-// (called by the same FE process):
-// - send it to the backup FEs
-// - wait for confirmation that they've added it
-// - modify `rmTodos` using its mutex
-enum RMTodoInstruction {Add, Delete};
-void localSetRMTodo(const RMTodoInstruction& inst, const string request, int RMport);
-
-// modify an entry in `rmTodos`
-// (called by an external FE process --this may be a backup):
-// - listens for other FEs to tell it to modify its copy of `rmTodos`
-// - upon receiving such a request, it modifies the map
-// - replies to the request after modifying it
-void remoteSetRMTodo();
-```
-
-# RM
